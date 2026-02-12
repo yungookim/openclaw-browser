@@ -1,6 +1,8 @@
+Still work in progress. Making it stable as quickly as I can.
+
 # OpenClaw Native Browser Skill
 
-A native browser plugin for OpenClaw using pywebview with WKWebView, providing stable, multi-channel browser automation for macOS.
+OpenClaw's Browser Relay sucks. Here is a native browser plugin for OpenClaw, providing stable, redundant multi-channel browser automation for macOS.
 
 ## Features
 
