@@ -1,9 +1,10 @@
-"""OpenClaw Native Browser Skill - Multi-channel pywebview embedding."""
+"""OpenClaw Native Browser — persistent GUI browser via pywebview/WKWebView."""
 
-__version__ = "0.1.0"
+__version__ = "0.4.0"
 __author__ = "Dave Yungoo Kim"
 __license__ = "MIT"
 
-from .skill_interface import NativeBrowserSkill
+from .browser_engine import NativeBrowser
+from .skill_wrapper import OpenClawBrowserSkill, BrowserSkill
 
-__all__ = ["NativeBrowserSkill"]
+__all__ = ["NativeBrowser", "OpenClawBrowserSkill", "BrowserSkill"]
