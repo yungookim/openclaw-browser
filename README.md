@@ -1,5 +1,7 @@
 # OpenClaw Native Browser
 
+Openclaw's browser relay/tool breaks often. Here is my attempt to fix that.
+
 A real native browser (WKWebView) for OpenClaw agents. Opens a visible window with tab management, URL bar, and login helpers — every website works, including Perplexity, Grok, Claude, and ChatGPT.
 
 ## Install Prompt
