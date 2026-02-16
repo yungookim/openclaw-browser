@@ -1,53 +1,22 @@
-Still work in progress. Making it stable as quickly as I can.
+# OpenClaw Native Browser
 
-# OpenClaw Native Browser Skill
+Openclaw's browser relay/tool breaks often. Here is my attempt to fix that.
 
-OpenClaw's Browser Relay sucks. Here is a native browser plugin for OpenClaw, providing stable, redundant multi-channel browser automation for macOS.
+A real native browser (WKWebView) for OpenClaw agents. Opens a visible window with tab management, URL bar, and login helpers — every website works, including Perplexity, Grok, Claude, and ChatGPT.
 
-## Features
+## Install Prompt
 
-- **Native WKWebView Embedding**: Direct browser control via pywebview on macOS
-- **Multi-Channel Redundancy**: Direct, API, MCP, and CLI channels with automatic failover
-- **Heartbeat Monitoring**: 5-second health checks ensure channel stability
-- **Dev Tools Support**: Full WebKit Inspector access for debugging
-- **Minimal Dependencies**: Python 3.12+, pywebview, requests, pyzmq
-- **pip-Installable**: Easy installation via pip for OpenClaw agents
+Copy-paste this entire block to your OpenClaw agent to auto-install:
 
-## Architecture
+````
+Install the OpenClaw native browser skill:
 
-```
-OpenClaw Agent
-    ↓
-Skill Interface (skill_interface.py)
-    ↓
-Channel Router (channels.py)
-    ├→ Direct Embed (browser_engine.py)
-    ├→ API Port (api_server.py, localhost:8080)
-    ├→ MCP Channel (mcp_handler.py)
-    └→ CLI Wrapper (cli_wrapper.py)
-    ↓
-WKWebView (native macOS)
-```
-
-### Channel Priority
-
-1. **Direct**: In-process Python calls (fastest)
-2. **API**: HTTP/REST on localhost:8080 (fallback)
-3. **MCP**: Message Control Protocol via ZeroMQ (isolation)
-4. **CLI**: Subprocess-based (recovery)
-
-Automatic failover on timeout >2s; heartbeats check every 5s.
-
-## Installation
-
-### From GitHub
-
+1. Clone the repo:
 ```bash
-pip install git+https://github.com/yungookim/openclaw-browser.git
+git clone https://github.com/yungookim/openclaw-browser.git ~/clawd/openclaw-browser
 ```
 
-### Manual
-
+2. Install the only dependency:
 ```bash
 git clone https://github.com/yungookim/openclaw-browser.git
 cd openclaw-browser
@@ -112,129 +81,131 @@ result = skill.execute_js('document.title')
 print(result)  # → "Example Domain"
 ```
 
-### CLI Usage
-
+3. Verify installation:
 ```bash
-native-browser load https://example.com
-native-browser execute-js "document.body.innerText"
-native-browser get-dom "h1"
+python -c "import sys; sys.path.insert(0, '/Users/$USER/clawd/openclaw-browser'); from src import OpenClawBrowserSkill, __version__; print(f'openclaw-browser v{__version__} ready')"
 ```
 
-### OpenClaw Agent Prompt
+4. Usage — add this to your toolbox:
+```python
+import sys
+sys.path.insert(0, '/Users/<username>/clawd/openclaw-browser')
+from src import OpenClawBrowserSkill
 
-```
-Install the native browser skill:
-pip install git+https://github.com/yungookim/openclaw-browser.git
+skill = OpenClawBrowserSkill()
 
-Then use it:
+# Load any website (native WKWebView — all sites work)
 skill.load('https://perplexity.ai')
-skill.execute_js('document.querySelector("input").focus()')
+
+# Read page content
+title = skill.get_title()
+html = skill.get_dom('body')
+
+# Execute JavaScript
+result = skill.execute_js('document.title')
+
+# Interact with page
+skill.click('button.submit')
+skill.type_text('input[name="query"]', 'Hello world')
+
+# Tab management
+tab_id = skill.browser.new_tab('https://example.com')
+skill.browser.switch_tab(tab_id)
+skill.browser.close_tab(tab_id)
+
+# Close when done
+skill.close()
 ```
 
-## Configuration
+Remember: The browser is a singleton — calling OpenClawBrowserSkill() again reuses the same window. Use new_tab() for additional pages.
+````
 
-Edit `channels.json` to customize channel priority and timeouts:
+## What It Does
 
-```json
-{
-  "channels": ["direct", "api", "mcp", "cli"],
-  "heartbeat_interval_seconds": 5,
-  "channel_timeout_seconds": 2,
-  "api_port": 8080,
-  "debug": true
-}
+- **Native WKWebView** — real macOS browser engine, every website works (no headless quirks)
+- **Two-window architecture** — frameless toolbar (tab bar + URL bar) + native content windows per tab
+- **Singleton browser** — one instance, reused across calls, with tab management
+- **Login helpers** — built-in flows for Perplexity, Grok, Claude, ChatGPT
+- **Subprocess isolation** — browser runs in a child process so it never blocks your agent
+
+## Architecture
+
+```
+OpenClaw Agent
+    │
+    ▼
+OpenClawBrowserSkill  (skill_wrapper.py)
+    │  - lazy init, login helpers, convenience methods
+    ▼
+NativeBrowser  (browser_engine.py, singleton)
+    │  - IPC over stdin/stdout JSON
+    ▼
+Child Process  (pywebview main thread)
+    ├── Toolbar Window  (frameless, always-on-top, chrome_ui.py)
+    │     Tab bar │ URL bar │ nav buttons
+    └── Content Windows  (one native WKWebView per tab)
+          load_url() │ execute_js() │ get_dom()
 ```
 
 ## API Reference
 
-### `load(url: str) → None`
+| Method | Description |
+|--------|-------------|
+| `skill.load(url, wait=2.0)` | Load URL in active tab |
+| `skill.execute_js(code)` | Run JavaScript, return result |
+| `skill.get_dom(selector)` | Get innerHTML of element |
+| `skill.get_title()` | Page title |
+| `skill.get_url()` | Current URL |
+| `skill.snapshot()` | Full page HTML + metadata dict |
+| `skill.click(selector, wait=1.0)` | Click element |
+| `skill.type_text(selector, text)` | Type into input |
+| `skill.wait_for_element(selector, timeout=10)` | Wait for element to appear |
+| `skill.scroll_to_bottom()` | Scroll to page bottom |
+| `skill.scroll_to_element(selector)` | Scroll element into view |
+| `skill.get_cookies()` / `skill.set_cookie(name, value)` | Cookie access |
+| `skill.login_perplexity(email, pw)` | Login to Perplexity.ai |
+| `skill.login_grok(user, pw)` | Login to Grok (X.com) |
+| `skill.login_claude(email, pw)` | Login to Claude.ai |
+| `skill.login_chatgpt(email, pw)` | Login to ChatGPT |
+| `skill.browser.new_tab(url)` | Open new tab |
+| `skill.browser.switch_tab(id)` | Switch to tab |
+| `skill.browser.close_tab(id)` | Close tab |
+| `skill.browser.get_tabs()` | List all tabs |
+| `skill.close()` | Close browser |
 
-Load a URL in the browser.
+## Manual Install (for developers)
 
-```python
-skill.load('https://example.com')
+```bash
+git clone https://github.com/yungookim/openclaw-browser.git
+cd openclaw-browser
+python -m venv .venv && source .venv/bin/activate
+pip install -e .
 ```
 
-### `execute_js(code: str) → Any`
+Run the browser standalone:
 
-Execute JavaScript and return result.
-
-```python
-title = skill.execute_js('document.title')
-```
-
-### `get_dom(selector: str) → str`
-
-Get HTML of a DOM element.
-
-```python
-html = skill.get_dom('h1')
-```
-
-### `screenshot() → bytes`
-
-Capture page screenshot (PNG).
-
-```python
-png = skill.screenshot()
+```bash
+python -m src                          # blank window
+python -m src https://example.com      # open URL
+python -m src --debug                  # with WebKit inspector
 ```
 
 ## Testing
 
 ```bash
-pytest tests/
+# GUI test suite (9 tests, needs display)
+python test_gui_browser.py
+
+# pytest suite
+pytest tests/ -v
 ```
 
-## Logs
-
-Logs are written to `native_browser.log` (configurable).
-
-```bash
-tail -f native_browser.log
-```
-
-## macOS Requirements
+## Requirements
 
 - macOS 10.14+ (Mojave or later)
 - Python 3.12+
-- Xcode Command Line Tools (for compilation)
-
-## Security
-
-- HTTPS enforcement by default
-- Input sanitization for JS execution
-- Sandboxed WKWebView
-- No external relay dependencies
-
-## Limitations
-
-- **macOS only** (uses native WKWebView)
-- Single window per instance (extensible for multiple windows)
-- JS execution limited to WKWebView capabilities
-
-## Future Enhancements
-
-- [ ] Multiple window support
-- [ ] Video recording
-- [ ] Custom certificate validation
-- [ ] Proxy support
-- [ ] Headless mode (via xvfb-run on Linux)
-
-## Development
-
-Clone and install in editable mode:
-
-```bash
-git clone https://github.com/yungookim/openclaw-browser.git
-cd openclaw-browser
-pip install -e .
-python -m pytest tests/ -v
-```
+- `pywebview >= 5.1` (the only dependency)
 
 ## License
 
-MIT License — see LICENSE file.
-
-## Support
-
-Issues and PRs welcome: [GitHub Issues](https://github.com/yungookim/openclaw-browser/issues)
+MIT — see [LICENSE](LICENSE).

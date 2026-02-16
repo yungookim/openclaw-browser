@@ -1,4 +1,4 @@
-"""Tests for browser engine and skill interface."""
+"""Tests for browser engine and skill wrapper."""
 
 import pytest
 import sys
@@ -8,7 +8,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from src.browser_engine import NativeBrowser
-from src.skill_interface import NativeBrowserSkill
+from src.skill_wrapper import OpenClawBrowserSkill
 
 
 class TestBrowserEngine:
@@ -62,23 +62,19 @@ class TestBrowserEngine:
             pytest.skip(f"Browser not available: {e}")
 
 
-class TestSkillInterface:
-    """Test NativeBrowserSkill."""
+class TestSkillWrapper:
+    """Test OpenClawBrowserSkill."""
 
     def test_skill_init(self):
-        """Test skill initialization."""
-        try:
-            skill = NativeBrowserSkill(debug=True)
-            assert skill.router is not None
-            assert skill.is_alive()
-            skill.close()
-        except Exception as e:
-            pytest.skip(f"Browser not available: {e}")
+        """Test skill initialization (lazy — no browser until first use)."""
+        skill = OpenClawBrowserSkill(debug=True)
+        assert skill.browser is None  # lazy init
+        assert not skill.is_alive()
 
     def test_skill_load(self):
         """Test skill load method."""
         try:
-            skill = NativeBrowserSkill(debug=True)
+            skill = OpenClawBrowserSkill(debug=True)
             skill.load("https://example.com")
             import time
             time.sleep(2)
@@ -91,7 +87,7 @@ class TestSkillInterface:
     def test_skill_execute_js(self):
         """Test skill JS execution."""
         try:
-            skill = NativeBrowserSkill(debug=True)
+            skill = OpenClawBrowserSkill(debug=True)
             skill.load("about:blank")
             result = skill.execute_js("'hello'.toUpperCase()")
             assert result == "HELLO"
@@ -102,7 +98,7 @@ class TestSkillInterface:
     def test_skill_click(self):
         """Test skill click method."""
         try:
-            skill = NativeBrowserSkill(debug=True)
+            skill = OpenClawBrowserSkill(debug=True)
             skill.load("about:blank")
             # Create a button and click it
             skill.execute_js("""
@@ -122,7 +118,7 @@ class TestSkillInterface:
     def test_skill_type_text(self):
         """Test skill type_text method."""
         try:
-            skill = NativeBrowserSkill(debug=True)
+            skill = OpenClawBrowserSkill(debug=True)
             skill.load("about:blank")
             skill.execute_js("""
                 document.body.innerHTML = '<input type="text" id="input">';
