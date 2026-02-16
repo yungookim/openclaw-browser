@@ -8,7 +8,7 @@ A real native browser (WKWebView) for OpenClaw agents. Opens a visible window wi
 
 Copy-paste this entire block to your OpenClaw agent to auto-install:
 
-````
+````python
 Install the OpenClaw native browser skill:
 
 1. Clone the repo:
