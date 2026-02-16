@@ -54,6 +54,51 @@ cd openclaw-browser
 pip install -e .
 ```
 
+## OpenClaw Gateway Configuration
+
+By default, the OpenClaw gateway uses the **Brave Search API** for its built-in `web_search` tool. This requires a paid API key and is **not needed** when using openclaw-browser, which can search the web and interact with web apps directly through a native browser.
+
+To avoid `missing_brave_api_key` errors and ensure OpenClaw always routes web tasks through openclaw-browser, **disable the built-in web tools** in your gateway config:
+
+### Disable Built-in Web Search
+
+Edit `~/.openclaw/openclaw.json` and set the `tools.web` section to:
+
+```json
+{
+  "tools": {
+    "web": {
+      "search": {
+        "enabled": false
+      },
+      "fetch": {
+        "enabled": false
+      }
+    }
+  }
+}
+```
+
+Or run:
+
+```bash
+openclaw configure --section tools
+```
+
+and disable both `web.search` and `web.fetch`.
+
+### Why Disable It?
+
+| | Built-in web tools (Brave API) | openclaw-browser |
+|---|---|---|
+| **Requires API key** | Yes (Brave Search, paid) | No |
+| **Can interact with web apps** | No (search only) | Yes (click, type, login, scrape) |
+| **Authenticated sessions** | No | Yes (persistent cookies, multi-site) |
+| **JavaScript execution** | No | Yes |
+| **Screenshot capture** | No | Yes |
+
+With the built-in web tools disabled, OpenClaw agents will use openclaw-browser for all web interactions — searching, browsing, and interacting with authenticated web apps like Perplexity, Claude, ChatGPT, and Grok.
+
 ## Quick Start
 
 ### Python Usage
